@@ -1,0 +1,15 @@
+{
+  "name": "financial-dashboard",
+  "version": "1.0.0",
+  "description": "Local global financial market dashboard",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.21.0",
+    "yahoo-finance2": "^2.11.3"
+  }
+}

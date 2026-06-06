@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>全球金融市场</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #0a0e1a;
+      --bg-card:      #111827;
+      --bg-card-alt:  #0f1724;
+      --border:       #1f2937;
+      --border-soft:  #161e2e;
+      --text:         #e5e7eb;
+      --text-dim:     #6b7280;
+      --text-muted:   #374151;
+      --green:        #ef4444;
+      --green-dim:    rgba(239,68,68,.12);
+      --red:          #10b981;
+      --red-dim:      rgba(16,185,129,.12);
+      --yellow:       #f59e0b;
+      --yellow-dim:   rgba(245,158,11,.12);
+      --blue:         #3b82f6;
+      --blue-dim:     rgba(59,130,246,.12);
+      --purple:       #a78bfa;
+      --purple-dim:   rgba(167,139,250,.12);
+      --header-bg:    #060912;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+                   'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      line-height: 1.4;
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────── */
+    header {
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 12px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .logo-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: .03em;
+    }
+
+    .logo-title em { color: var(--blue); font-style: normal; }
+
+    .logo-sub {
+      font-size: .7rem;
+      color: var(--text-dim);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    #clock {
+      font-family: 'SF Mono', 'Consolas', monospace;
+      font-size: .85rem;
+      color: var(--text-dim);
+      min-width: 80px;
+      text-align: right;
+    }
+
+    #refresh-btn {
+      background: var(--border);
+      border: 1px solid #374151;
+      color: var(--text);
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: .82rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: background .2s;
+      white-space: nowrap;
+    }
+
+    #refresh-btn:hover { background: #2d3748; }
+
+    #refresh-btn .spin { display: inline-block; }
+    #refresh-btn.loading .spin { animation: spin .8s linear infinite; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Stale banner ────────────────────────────────────────────────────── */
+    #stale-banner {
+      display: none;
+      background: #451a03;
+      border-bottom: 1px solid #78350f;
+      padding: 7px 24px;
+      font-size: .82rem;
+      color: #fde68a;
+      text-align: center;
+    }
+
+    /* ── Main ────────────────────────────────────────────────────────────── */
+    main {
+      max-width: 1640px;
+      margin: 0 auto;
+      padding: 18px 20px 32px;
+    }
+
+    /* ── Section ─────────────────────────────────────────────────────────── */
+    .section { margin-bottom: 26px; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .section-line { flex: 1; height: 1px; background: var(--border); }
+
+    /* ── Card grid ───────────────────────────────────────────────────────── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 9px;
+    }
+
+    /* ── Card ────────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 13px 14px 11px;
+      position: relative;
+      overflow: hidden;
+      transition: opacity .3s;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      border-radius: 8px 0 0 8px;
+    }
+
+    .card.up::before   { background: var(--green); }
+    .card.down::before { background: var(--red); }
+    .card.flat::before { background: var(--text-muted); }
+
+    .card-name {
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 1px;
+    }
+
+    .card-symbol {
+      font-size: .65rem;
+      color: var(--text-dim);
+      font-family: 'SF Mono', 'Consolas', monospace;
+      margin-bottom: 9px;
+    }
+
+    .card-price {
+      font-size: 1.28rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -.02em;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-change {
+      font-size: .77rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .card-change.up   { color: var(--green); }
+    .card-change.down { color: var(--red); }
+    .card-change.flat { color: var(--text-dim); }
+
+    .card-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    /* ── Badges ──────────────────────────────────────────────────────────── */
+    .badge {
+      font-size: .6rem;
+      font-weight: 700;
+      letter-spacing: .05em;
+      padding: 2px 6px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+
+    .b-open    { background: var(--green-dim);  color: var(--green);  }
+    .b-closed  { background: rgba(107,114,128,.12); color: var(--text-dim); }
+    .b-pre,
+    .b-post    { background: var(--yellow-dim); color: var(--yellow); }
+    .b-session { background: var(--blue-dim);   color: var(--blue);   }
+    .b-crypto  { background: var(--purple-dim); color: var(--purple); }
+    .b-unit    { background: transparent; color: var(--text-dim); font-weight: 400; font-size: .62rem; padding: 0; }
+
+    /* ── Unavailable card ─────────────────────────────────────────────────── */
+    .card.unavailable .card-price {
+      font-size: .82rem;
+      color: var(--text-dim);
+      font-weight: 400;
+    }
+
+    /* ── Shimmer skeleton ────────────────────────────────────────────────── */
+    .skel {
+      background: linear-gradient(
+        90deg,
+        var(--bg-card) 25%,
+        #1a2332 50%,
+        var(--bg-card) 75%
+      );
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 4px;
+    }
+
+    @keyframes shimmer {
+      0%   { background-position:  200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+
+    /* ── Footer ──────────────────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: .76rem;
+      color: var(--text-dim);
+    }
+
+    #countdown { color: var(--blue); font-weight: 600; }
+
+    /* ── Responsive ──────────────────────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .card-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    }
+
+    @media (max-width: 600px) {
+      header { padding: 10px 12px; }
+      main   { padding: 12px 10px 24px; }
+      footer { padding: 8px 12px; flex-direction: column; gap: 4px; text-align: center; }
+      .movers-grid { grid-template-columns: 1fr; }
+      .card-grid { grid-template-columns: 1fr 1fr; gap: 7px; }
+      .logo-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-title">全球<em>金融市场</em></span>
+    <span class="logo-sub">Global Markets</span>
+  </div>
+  <div class="header-right">
+    <span id="clock"></span>
+    <button id="refresh-btn" onclick="manualRefresh()">
+      <span class="spin">↻</span> 刷新
+    </button>
+  </div>
+</header>
+
+<div id="stale-banner">⚠ 数据可能已延迟 — Yahoo Finance 暂时不可用，显示缓存数据</div>
+
+<main id="app"><!-- rendered by JS --></main>
+
+<footer>
+  <span id="last-updated">正在加载数据…</span>
+  <span>下次刷新：<span id="countdown">60</span>s</span>
+</footer>
+
+<script>
+'use strict';
+
+// ─── Utilities ────────────────────────────────────────────────────────────────
+
+function fmt(n, d = 2) {
+  if (n == null || isNaN(n)) return '—';
+  return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+
+function fmtChange(change, pct) {
+  if (change == null || pct == null) return '—';
+  const s = change >= 0 ? '+' : '';
+  return `${s}${fmt(change)}  ${s}${fmt(pct)}%`;
+}
+
+function dir(v) {
+  return v == null ? 'flat' : v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
+}
+
+function arrow(v) {
+  return v == null ? '' : v > 0 ? '▲' : v < 0 ? '▼' : '';
+}
+
+function getTaiwanSession() {
+  const tw   = new Date(Date.now() + 8 * 3600_000);
+  const mins = tw.getUTCHours() * 60 + tw.getUTCMinutes();
+  if (mins >= 525 && mins < 825)         return '日盘';   // 08:45–13:45
+  if (mins >= 900 || mins < 300)         return '夜盘';   // 15:00–05:00
+  return '休市';
+}
+
+// ─── Badge helpers ────────────────────────────────────────────────────────────
+
+function marketBadge(state, isCrypto) {
+  if (isCrypto) return '<span class="badge b-crypto">24H</span>';
+  if (!state) return '';
+  switch (state.toUpperCase()) {
+    case 'REGULAR': return '<span class="badge b-open">OPEN</span>';
+    case 'PRE':     return '<span class="badge b-pre">盘前</span>';
+    case 'POST':    return '<span class="badge b-post">盘后</span>';
+    case 'CLOSED':  return '<span class="badge b-closed">已收盘</span>';
+    default:        return `<span class="badge b-closed">${state}</span>`;
+  }
+}
+
+// ─── Card renderer ────────────────────────────────────────────────────────────
+
+function renderCard(item) {
+  if (item.unavailable) {
+    // Futures show session state even when no data (market closed)
+    const sessionBadge = item.isFutures
+      ? `<div class="card-footer"><span class="badge b-session">${getTaiwanSession()}</span><span class="badge b-closed" style="margin-left:4px">休市</span></div>`
+      : '';
+    return `
+      <div class="card flat unavailable">
+        <div class="card-name">${item.displayName}</div>
+        <div class="card-symbol">${item.symbol}</div>
+        <div class="card-price">暂无数据</div>
+        ${sessionBadge}
+      </div>`;
+  }
+
+  const d          = dir(item.change);
+  const isIndex    = item.symbol.startsWith('^') || item.symbol === '000001.SS';
+  const isForex    = !!item.isForex;
+  const isCrypto   = !!item.isCrypto;
+  const priceStr   = isForex ? fmt(item.price, 4) : fmt(item.price);
+  const prefix     = (!isIndex && !isForex && item.currency === 'USD') ? '$' : '';
+  const changeStr  = fmtChange(item.change, item.changePercent);
+
+  let badges = marketBadge(item.marketState, isCrypto);
+  if (item.isFutures) {
+    badges += `<span class="badge b-session">${getTaiwanSession()}</span>`;
+  }
+  if (item.rtSource === 'taifex-api' && item.lastDate) {
+    const d = item.lastDate;
+    const dateStr = `${d.slice(0,4)}/${d.slice(4,6)}/${d.slice(6,8)}`;
+    // 盤後 listed under date D is the night session that ENDED that morning (previous night)
+    // A 盤後 with date > regular-session date means it's the night session AFTER the day close
+    const sess = item.tradingSession === '盤後' ? '夜盘' : '日盘';
+    badges += `<span class="badge b-unit" style="color:var(--text-dim)">${dateStr} ${sess}收</span>`;
+  }
+  const unitStr = item.unit
+    ? `<span class="badge b-unit">${item.unit}</span>`
+    : '';
+
+  return `
+    <div class="card ${d}">
+      <div class="card-name">${item.displayName}</div>
+      <div class="card-symbol">${item.symbol}</div>
+      <div class="card-price">${prefix}${priceStr}</div>
+      <div class="card-change ${d}">${arrow(item.change)} ${changeStr}</div>
+      <div class="card-footer">${badges}${unitStr}</div>
+    </div>`;
+}
+
+// ─── Section renderer ─────────────────────────────────────────────────────────
+
+function renderSection(title, items) {
+  const sorted = [...items].sort((a, b) => {
+    const pa = a.changePercent ?? -Infinity;
+    const pb = b.changePercent ?? -Infinity;
+    return pb - pa;
+  });
+  return `
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">${title}</span>
+        <div class="section-line"></div>
+      </div>
+      <div class="card-grid">${sorted.map(renderCard).join('')}</div>
+    </div>`;
+}
+
+
+// ─── Full page render ─────────────────────────────────────────────────────────
+
+function renderAll(data) {
+  return [
+    renderSection('美股最活跃（按涨幅）', data.actives),
+    renderSection('全球指数', data.globalIndices),
+    renderSection('大宗商品 · 加密货币 · 外汇', data.commodities),
+    renderSection('美国科技 & 半导体', data.usTech),
+    renderSection('台湾科技 ADR', data.taiwanADR),
+    renderSection('亚洲股指', data.asianIndices),
+  ].join('');
+}
+
+// ─── Skeleton loading ─────────────────────────────────────────────────────────
+
+function renderSkeletons() {
+  const card = `
+    <div class="card flat" style="min-height:105px">
+      <div class="skel" style="height:11px;width:55%;margin-bottom:6px"></div>
+      <div class="skel" style="height:9px;width:35%;margin-bottom:12px"></div>
+      <div class="skel" style="height:22px;width:70%;margin-bottom:6px"></div>
+      <div class="skel" style="height:10px;width:50%"></div>
+    </div>`;
+  const grid = Array(7).fill(card).join('');
+  const section = `
+    <div class="section">
+      <div class="section-header">
+        <div class="skel section-title" style="height:12px;width:140px;border-radius:3px"></div>
+        <div class="section-line"></div>
+      </div>
+      <div class="card-grid">${grid}</div>
+    </div>`;
+  return section.repeat(3);
+}
+
+// ─── Refresh logic ────────────────────────────────────────────────────────────
+
+let countdownVal = 60;
+let countdownTimer = null;
+
+function startCountdown() {
+  clearInterval(countdownTimer);
+  countdownVal = 60;
+  document.getElementById('countdown').textContent = countdownVal;
+  countdownTimer = setInterval(() => {
+    countdownVal--;
+    document.getElementById('countdown').textContent = countdownVal;
+    if (countdownVal <= 0) {
+      clearInterval(countdownTimer);
+      fetchData();
+    }
+  }, 1000);
+}
+
+async function fetchData() {
+  const btn = document.getElementById('refresh-btn');
+  btn.classList.add('loading');
+  btn.disabled = true;
+
+  try {
+    const res  = await fetch('/api/quotes');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+
+    document.getElementById('stale-banner').style.display =
+      json.stale ? 'block' : 'none';
+
+    document.getElementById('app').innerHTML = renderAll(json.data);
+
+    const ts = new Date(json.timestamp);
+    document.getElementById('last-updated').textContent =
+      `最后更新：${ts.toLocaleString('zh-CN')}`;
+
+    startCountdown();
+  } catch (err) {
+    console.error('Fetch error:', err);
+    document.getElementById('last-updated').textContent =
+      `更新失败 ${new Date().toLocaleTimeString('zh-CN')} — ${err.message}`;
+    startCountdown();
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+}
+
+function manualRefresh() {
+  clearInterval(countdownTimer);
+  fetchData();
+}
+
+// ─── Clock ────────────────────────────────────────────────────────────────────
+
+function tickClock() {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('zh-CN');
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+
+document.getElementById('app').innerHTML = renderSkeletons();
+tickClock();
+setInterval(tickClock, 1000);
+fetchData();
+</script>
+</body>
+</html>
