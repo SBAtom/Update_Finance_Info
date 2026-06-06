@@ -213,7 +213,7 @@ async function fetchTxfLastClose() {
       lastDate:       record.Date,
       tradingSession: record.TradingSession,
     };
-    console.log(`[TAIFEX API] last close ${price} (${record.TradingSession}, ${latestDate})`);
+    console.log(`[TAIFEX API] last close ${price} (${record.TradingSession}, ${record.Date})`);
   } catch (e) {
     console.warn('[TAIFEX API] fetchTxfLastClose:', e.message.slice(0, 80));
   }
